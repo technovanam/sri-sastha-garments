@@ -3,6 +3,8 @@
    Edit this file to update your contact details, brands and products.
 ------------------------------------------------------------------- */
 
+import boysPantSet from "./assets/boys-pant-set.png";
+
 export const CONFIG = {
   name: "Sri Sastha Garments",
   short: "SSG",
@@ -26,7 +28,7 @@ export const BRANDS = [
 
 /* Colours: for sets, "top|bottom". Sizes, fabric and minimum order are editable defaults. */
 export const PRODUCTS = [
-  { id: 1, name: "Boys pant set", cat: "boys", group: "set", type: "tshirt+trackpant", sizes: ["20", "22", "24", "26", "28", "30", "32", "34", "36"], fabric: "Cotton hosiery", moq: "1 dozen", desc: "T-shirt with full-length pant. An everyday set for home, play and travel.", colors: ["#9ec5e8|#1b2450", "#f2b632|#1f2328", "#e5e2da|#3a3f4a", "#e35d4f|#1b2450"] },
+  { id: 1, name: "Boys pant set", cat: "boys", group: "set", type: "tshirt+trackpant", sizes: ["20", "22", "24", "26", "28", "30", "32", "34", "36"], fabric: "Cotton hosiery", moq: "1 dozen", photo: boysPantSet, desc: "T-shirt with full-length pant. An everyday set for home, play and travel.", colors: ["#00a0e0|#3a1f20", "#9ec5e8|#1b2450", "#f2b632|#1f2328", "#e5e2da|#3a3f4a", "#e35d4f|#1b2450"] },
   { id: 2, name: "Boys 3/4 set", cat: "boys", group: "set", type: "tshirt+threequarter", sizes: ["20", "22", "24", "26", "28", "30", "32", "34", "36"], fabric: "Cotton hosiery", moq: "1 dozen", desc: "T-shirt with three-quarter pant. Cool and easy to move in for summer.", colors: ["#0f7c7a|#1f2328", "#d9d4c7|#1b2450", "#e35d4f|#3a3f4a"] },
   { id: 3, name: "Boys pant", cat: "boys", group: "pant", type: "trackpant", sizes: ["20", "22", "24", "26", "28", "30", "32", "34", "36"], fabric: "Cotton hosiery", moq: "1 dozen", desc: "Full-length pant with elastic waist and drawstring.", colors: ["#1b2450", "#1f2328", "#58606b", "#3c6e47"] },
   { id: 4, name: "Boys 3/4", cat: "boys", group: "threequarter", type: "threequarter", sizes: ["20", "22", "24", "26", "28", "30", "32", "34", "36"], fabric: "Cotton hosiery", moq: "1 dozen", desc: "Three-quarter pant with elastic waist and side pockets.", colors: ["#3a3f4a", "#1b2450", "#6b5a3e", "#7a1f2b"] },

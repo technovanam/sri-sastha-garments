@@ -1,7 +1,7 @@
 # Sri Sastha Garments — Website
 
 Website for Sri Sastha Garments, Tiruppur. Manufacturer and wholesaler of boys' and ladies' wear.
-Built with React + Vite.
+Built with React + Vite, with 3D garments drawn by Three.js.
 
 ## Quick start (just view it)
 
@@ -28,6 +28,9 @@ npm run build
 
 This creates a `dist` folder. Upload everything inside `dist` to your hosting.
 
+To refresh the `ready-to-upload` folder (one self-contained page that also opens by double-click), run
+`npm run build:single`.
+
 ## Where to change things
 
 | What                                        | File                              |
@@ -36,7 +39,12 @@ This creates a `dist` folder. Upload everything inside `dist` to your hosting.
 | Brand names                                 | `src/data.js` → `BRANDS`          |
 | Products (name, sizes, fabric, colours, MOQ) | `src/data.js` → `PRODUCTS`        |
 | Page text (story, FAQs, terms, fabrics)     | `src/App.jsx`                     |
-| Colours and fonts                           | `src/styles.css` (top of file)    |
+| 3D garment shapes (then run `npm run bake`) | `scripts/garment-shapes.mjs`      |
+| 3D product viewer                          | `src/three/`                      |
+| Background colour of each product           | `src/theme.js`                    |
+| Fonts and basic colours                     | `src/styles.css` (top of file)    |
+| Homepage sections                           | `src/components/`: `Intro.jsx`, `Ramp.jsx`, `MadeStory.jsx` (cut, stitch, check, pack), `MixStory.jsx`, `Rail.jsx` (clothes rail), `BrandWall.jsx` |
+| Page change and mouse effects               | `src/motion.js`                   |
 | Logo                                        | `src/assets/logo.png` and `public/logo.png` |
 
 ### Things to check before going live
@@ -69,6 +77,19 @@ sri-sastha-garments/
 
 ## Pages
 
-Home · Collection · Product details · Brands · Fabrics · Manufacturing · Our story · Wholesale · Contact
+Home · Collection (each style opens its own details) · About us · Wholesale · Contact
 
 Enquiries are sent to WhatsApp with the buyer's list filled in.
+
+## People pictures
+
+`src/assets/models/<product id>-<colour number, from 0>.webp` are AI-made pictures of people wearing the clothes. `<product id>-walk.webp` is the walking picture used on the homepage ramp. To use a real photo, remove its background and save it under the same name. If a colour has no picture, the site shows the 3D garment instead.
+
+`<product id>-walk.mp4` in the same folder is the walking video. Each frame has the picture on the left half and its outline (white on black) on the right half, so it can play over any colour. Without a video, the site uses the still walking picture.
+
+## Clothes and fabric pictures
+
+- `src/assets/hang/<product id>-<colour number, from 0>.webp`: clothes on hangers, hook at the top centre, background removed. AI-made; replace with your own photos under the same names when you have them.
+- `src/assets/fabric/`: fabric close-ups. `cloth.webp` is the plain cloth behind the brand labels.
+- `src/assets/room.webp`: the wall and floor behind the clothes rail.
+- `src/assets/cards/`: the pictures on the About us and Wholesale cards. AI-made.

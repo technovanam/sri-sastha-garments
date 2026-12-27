@@ -1,14 +1,28 @@
 import React, { useState, useEffect, useRef } from "react";
 import { CONFIG, BRANDS, PRODUCTS, CATS } from "./data.js";
 import { Garment, topColor, swatchBg } from "./components/Garment.jsx";
+import { Scene, Shot } from "./components/Scene.jsx";
+import { Worn, wornSrc } from "./components/Worn.jsx";
+import { Film, walkSrc } from "./components/Walker.jsx";
+import { FitText } from "./components/FitText.jsx";
+import { Intro, wantsIntro } from "./components/Intro.jsx";
+import { Ramp } from "./components/Ramp.jsx";
+import { MadeStory } from "./components/MadeStory.jsx";
+import { Rail, hangSrc } from "./components/Rail.jsx";
+import { BrandWall } from "./components/BrandWall.jsx";
+import { Factory } from "./components/Factory.jsx";
+import { StitchLogo } from "./components/StitchLogo.jsx";
+import { MixStory } from "./components/MixStory.jsx";
+import { PAPERS, paperOf } from "./theme.js";
+import { reduceMotion, useScrub, startPointerFx, changePage, picked } from "./motion.js";
 import logo from "./assets/logo.png";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
-import { ArrowRight, ArrowUp, ArrowUpRight, Check, Plus, Minus, X, Trash2, Phone, Mail, MapPin, MessageCircle, ShoppingBag, BadgeCheck, Store } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, Plus, Minus, X, Trash2, Phone, Mail, MapPin, MessageCircle, ShoppingBag, BadgeCheck, Store, Rotate3d } from "lucide-react";
 
 /* ================================================================
-   Sri Sastha Garments — "Loom" UI
-   Indigo night, cotton white, and dyed-thread accents.
+   Sri Sastha Garments — bold colour UI
+   One strong colour per style (src/theme.js), dark ink text, very large type.
 ================================================================ */
 
 const TYPES = [
@@ -28,38 +42,20 @@ const FABRICS = [
   { key: "stretch", name: "Cotton lycra", use: "Ladies pants", feel: "Stretches for comfort and returns to shape.", color: "#6a4bb0" },
   { key: "check", name: "Yarn-dyed cotton", use: "Seasonal styles", feel: "Colour is woven into the yarn, so it stays bright.", color: "#2f5d8a" },
 ];
-const WEAVE = { 1: "jersey", 2: "jersey", 3: "jersey", 4: "jersey", 5: "twill", 6: "cambric", 7: "stretch", 8: "cambric" };
-const THREADS = ["#e60c16", "#f5b400", "#7fb2e5", "#39a07a", "#f4f2ec", "#4b5fd1"];
 
 const catLabel = (c) => (c === "boys" ? "Boys" : "Ladies");
 const sizeRange = (p) => p.sizes[0] + "–" + p.sizes[p.sizes.length - 1];
 const telHref = (n) => "tel:" + n.replace(/\s/g, "");
 const waLink = (text) => "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(text);
-const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* Lenis smooth scroll — one shared instance, with native fallbacks when it isn't running. */
 let lenis = null;
 const scrollToTop = (immediate = true) => (lenis ? lenis.scrollTo(0, { immediate, force: true }) : window.scrollTo({ top: 0, behavior: immediate ? "auto" : "smooth" }));
-const scrollToEl = (el) => (lenis ? lenis.scrollTo(el, { offset: -90 }) : el.scrollIntoView({ behavior: "smooth" }));
+const glideTo = (y) => (lenis ? lenis.scrollTo(y) : window.scrollTo({ top: y, behavior: reduceMotion() ? "auto" : "smooth" }));
 const lockScroll = (on) => { if (lenis) (on ? lenis.stop() : lenis.start()); document.body.style.overflow = on ? "hidden" : ""; };
 
 /* ---------------- Motion helpers ---------------- */
 
-function Weave({ className, rows = 18, cols = 26 }) {
-  const H = [], V = [];
-  for (let i = 0; i < rows; i++) {
-    H.push(<line key={"h" + i} className="thr" x1="-40" x2="1240" y1={i * 48 + 20} y2={i * 48 + 20} stroke={THREADS[i % THREADS.length]} strokeWidth={i % 3 === 0 ? 11 : 4} style={{ animationDelay: (i * 0.05).toFixed(2) + "s" }} />);
-  }
-  for (let j = 0; j < cols; j++) {
-    V.push(<line key={"v" + j} className="thr" y1="-40" y2="900" x1={j * 48 + 20} x2={j * 48 + 20} stroke={THREADS[(j + 2) % THREADS.length]} strokeWidth={j % 4 === 0 ? 11 : 4} style={{ animationDelay: (0.35 + j * 0.04).toFixed(2) + "s" }} />);
-  }
-  return (
-    <svg className={"weave " + (className || "")} viewBox="0 0 1200 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g className="weave-h">{H}</g>
-      <g className="weave-v">{V}</g>
-    </svg>
-  );
-}
 
 function Lines({ text, as = "h1", className }) {
   const Tag = as;
@@ -72,178 +68,61 @@ function Lines({ text, as = "h1", className }) {
   );
 }
 
-function Counter({ to, suffix = "" }) {
-  const ref = useRef(null);
-  const [v, setV] = useState(0);
+
+
+
+/* Text whose words rise one after another when it comes into view. */
+function Words({ text, className = "" }) {
+  const ref = useRef(null), [on, setOn] = useState(reduceMotion());
   useEffect(() => {
-    if (reduceMotion() || !("IntersectionObserver" in window)) { setV(to); return; }
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (t) => {
-        const p = Math.min(1, (t - t0) / 1500);
-        setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.5 });
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [to]);
-  return <span ref={ref}>{v}{suffix}</span>;
-}
-
-function Tilt({ children, className }) {
-  const ref = useRef(null);
-  const move = (e) => {
-    const el = ref.current, r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty("--rx", (-y * 7).toFixed(2) + "deg");
-    el.style.setProperty("--ry", (x * 9).toFixed(2) + "deg");
-    el.style.setProperty("--mx", (x * 100 + 50).toFixed(1) + "%");
-    el.style.setProperty("--my", (y * 100 + 50).toFixed(1) + "%");
-  };
-  const leave = () => { const el = ref.current; el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); };
-  return <div ref={ref} className={"tilt " + (className || "")} onMouseMove={move} onMouseLeave={leave}>{children}</div>;
-}
-
-function Magnetic({ children, className }) {
-  const ref = useRef(null);
-  return (
-    <span ref={ref} className={"magnetic " + (className || "")}
-      onMouseMove={(e) => { const r = ref.current.getBoundingClientRect(); ref.current.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1) + "px," + ((e.clientY - r.top - r.height / 2) * 0.3).toFixed(1) + "px)"; }}
-      onMouseLeave={() => { ref.current.style.transform = ""; }}>
-      {children}
-    </span>
-  );
-}
-
-function ScrollWords({ text }) {
-  const ref = useRef(null);
-  const words = text.split(" ");
-  const [n, setN] = useState(reduceMotion() ? words.length : 0);
-  useEffect(() => {
-    if (reduceMotion()) return;
-    const on = () => {
-      const el = ref.current; if (!el) return;
-      const r = el.getBoundingClientRect(), vh = window.innerHeight;
-      const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.35)));
-      setN(Math.round(p * words.length));
-    };
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    if (on) return; const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.4 });
+    io.observe(ref.current); return () => io.disconnect();
   }, []);
-  return <p ref={ref} className="scroll-words">{words.map((w, i) => <span key={i} className={i < n ? "on" : ""}>{w} </span>)}</p>;
-}
-
-function HScroll({ children, label }) {
-  const outer = useRef(null), track = useRef(null), bar = useRef(null);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 901px)");
-    const calc = () => {
-      if (!mq.matches || reduceMotion()) { outer.current.style.height = ""; track.current.style.transform = ""; return; }
-      outer.current.style.height = (track.current.scrollWidth - window.innerWidth + window.innerHeight) + "px";
-    };
-    const on = () => {
-      if (!mq.matches || reduceMotion()) return;
-      const r = outer.current.getBoundingClientRect();
-      const max = track.current.scrollWidth - window.innerWidth;
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
-      track.current.style.transform = "translate3d(" + (-p * max).toFixed(1) + "px,0,0)";
-      if (bar.current) bar.current.style.transform = "scaleX(" + p.toFixed(3) + ")";
-    };
-    const re = () => { calc(); on(); };
-    re();
-    const t = setTimeout(re, 400);
-    window.addEventListener("resize", re);
-    window.addEventListener("scroll", on, { passive: true });
-    return () => { clearTimeout(t); window.removeEventListener("resize", re); window.removeEventListener("scroll", on); };
-  }, []);
-  return (
-    <div ref={outer} className="hs-outer">
-      <div className="hs-sticky">
-        <div ref={track} className="hs-track">{children}</div>
-        <div className="hs-progress"><span>{label}</span><div className="hs-bar"><i ref={bar} /></div></div>
-      </div>
-    </div>
-  );
-}
-
-function ThreadPath() {
-  const wrap = useRef(null), path = useRef(null);
-  useEffect(() => {
-    const p = path.current; const len = p.getTotalLength();
-    p.style.strokeDasharray = len; p.style.strokeDashoffset = reduceMotion() ? 0 : len;
-    if (reduceMotion()) return;
-    const on = () => {
-      const r = wrap.current.getBoundingClientRect(), vh = window.innerHeight;
-      const prog = Math.min(1, Math.max(0, (vh * 0.7 - r.top) / r.height));
-      p.style.strokeDashoffset = (len * (1 - prog)).toFixed(1);
-    };
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-  return (
-    <div ref={wrap} className="thread-path" aria-hidden="true">
-      <svg viewBox="0 0 100 1000" preserveAspectRatio="none">
-        <path d="M50 0 C 90 90, 10 170, 50 250 S 90 420, 50 500 S 10 670, 50 750 S 90 920, 50 1000" fill="none" stroke="rgba(12,19,48,.1)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        <path ref={path} d="M50 0 C 90 90, 10 170, 50 250 S 90 420, 50 500 S 10 670, 50 750 S 90 920, 50 1000" fill="none" stroke="#f5b400" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-    </div>
-  );
+  return <p ref={ref} className={"words " + className + (on ? " is-on" : "")}>{text.split(" ").map((w, i) => <React.Fragment key={i}><span><i style={{ "--i": i }}>{w}</i></span>{" "}</React.Fragment>)}</p>;
 }
 
 function Arrow() {
   return <ArrowRight className="arrow" strokeWidth={2} aria-hidden="true" />;
 }
 
-function Swatch({ weave, color, className }) {
-  return <div className={"fabric fabric-" + weave + (className ? " " + className : "")} style={{ "--c": color }} />;
+
+/* Fabric close-ups: src/assets/fabric/<key>.webp */
+const fabricFiles = import.meta.glob("./assets/fabric/*.webp", { eager: true, import: "default" });
+function Fabric({ k, className = "" }) {
+  return <img className={"fab-pic " + className} src={fabricFiles[`./assets/fabric/${k}.webp`]} alt="" loading="lazy" decoding="async" draggable="false" />;
 }
 
-function Btn({ href, children, variant = "gold", external, onClick, block }) {
+/* Pictures on the cards: src/assets/cards/<name>.webp, background removed. */
+const cardFiles = import.meta.glob("./assets/cards/*.webp", { eager: true, import: "default" });
+function Pic({ k }) {
+  return <img className="card-pic" src={cardFiles[`./assets/cards/${k}.webp`]} alt="" loading="lazy" decoding="async" draggable="false" />;
+}
+
+/* A full-screen section in one colour. */
+function Panel({ paper = "#fff", className = "", children }) {
+  return <section className={"panel " + className} style={{ "--paper": paper }}><div className="wrap panel-in">{children}</div></section>;
+}
+
+function Btn({ href, children, variant = "red", external, onClick, block }) {
   const cls = "btn btn-" + variant + (block ? " btn-block" : "");
-  const inner = <><span className="btn-fill" /><span className="btn-label">{children}</span></>;
-  if (onClick) return <button className={cls} onClick={onClick}>{inner}</button>;
-  return <a className={cls} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined}>{inner}</a>;
+  if (onClick) return <button className={cls} onClick={onClick}>{children}</button>;
+  return <a className={cls} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined}>{children}</a>;
 }
 
 /* ---------------- Chrome ---------------- */
 
-const NAV = [["shop", "Collection"], ["brands", "Brands"], ["fabrics", "Fabrics"], ["manufacturing", "Manufacturing"], ["story", "Our story"], ["wholesale", "Wholesale"], ["contact", "Contact"]];
+const NAV = [["", "Home"], ["shop", "Collection"], ["about", "About us"], ["wholesale", "Wholesale"], ["contact", "Contact"]];
 
-function Preloader() {
-  const [gone, setGone] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setGone(true), reduceMotion() ? 0 : 2300); return () => clearTimeout(t); }, []);
-  if (gone) return null;
-  return (
-    <div className="preloader" aria-hidden="true">
-      <div className="pl-inner">
-        <img className="pl-logo" src={logo} alt="" />
-        <svg viewBox="0 0 600 120" className="pl-text">
-          <text x="50%" y="92" textAnchor="middle">SRI SASTHA</text>
-        </svg>
-        <div className="pl-threads">{THREADS.slice(0, 5).map((c, i) => <i key={c} style={{ background: c, animationDelay: i * 0.08 + "s" }} />)}</div>
-      </div>
-    </div>
-  );
-}
 
 function Header({ route, count, onOpen }) {
   const [menu, setMenu] = useState(false);
   const [state, setState] = useState({ solid: false, hidden: false });
-  const prog = useRef(null);
   useEffect(() => {
     let last = window.scrollY;
     const on = () => {
       const y = window.scrollY;
       setState({ solid: y > 40, hidden: y > 300 && y > last + 2 });
       last = y;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (prog.current) prog.current.style.transform = "scaleX(" + (max > 0 ? y / max : 0).toFixed(3) + ")";
     };
     on(); window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
@@ -252,15 +131,14 @@ function Header({ route, count, onOpen }) {
   useEffect(() => { lockScroll(menu); }, [menu]);
   return (
     <>
-      <div className="progress"><i ref={prog} /></div>
       <header className={"header" + (state.solid ? " is-solid" : "") + (state.hidden && !menu ? " is-hidden" : "") + (menu ? " menu-open" : "")}>
         <div className="header-inner">
           <a href="#/" className="logo" aria-label={CONFIG.name + " home"}>
-            <img className="logo-img" src={logo} alt="" />
+            <span className="logo-mark" key={route}><img className="logo-img" src={logo} alt="" /></span>
             <span className="logo-text">Sri Sastha<small>Garments · Tiruppur</small></span>
           </a>
           <nav className="nav" aria-label="Main">
-            {NAV.map(([k, l]) => <a key={k} href={"#/" + k} className={route === k ? "is-on" : ""}>{l}</a>)}
+            {NAV.map(([k, l]) => <a key={k} href={"#/" + k} className={route === k || (k === "shop" && route === "product") ? "is-on" : ""}>{l}</a>)}
           </nav>
           <div className="header-right">
             <button className="enq-btn" onClick={onOpen}><ShoppingBag size={17} strokeWidth={2.2} aria-hidden="true" />Enquiry<span className="enq-count">{count}</span></button>
@@ -269,10 +147,9 @@ function Header({ route, count, onOpen }) {
         </div>
       </header>
       <div className={"overlay-menu" + (menu ? " is-open" : "")} aria-hidden={!menu} data-lenis-prevent>
-        <Weave className="om-weave" rows={10} cols={14} />
         <nav>
-          {[["", "Home"], ...NAV].map(([k, l], i) => (
-            <a key={k} href={"#/" + k} style={{ transitionDelay: menu ? 0.1 + i * 0.05 + "s" : "0s" }}><span className="om-num">{String(i + 1).padStart(2, "0")}</span>{l}</a>
+          {NAV.map(([k, l], i) => (
+            <a key={k} href={"#/" + k} style={{ transitionDelay: menu ? 0.1 + i * 0.05 + "s" : "0s" }}>{l}</a>
           ))}
         </nav>
         <div className="om-foot">
@@ -287,20 +164,18 @@ function Header({ route, count, onOpen }) {
 function Footer() {
   return (
     <footer className="footer">
-      <Weave className="foot-weave" rows={8} cols={26} />
       <div className="wrap foot-inner">
-        <div className="foot-top" data-reveal>
+        <div className="foot-top">
           <div className="foot-intro">
             <img className="foot-logo" src={logo} alt={CONFIG.name + " logo"} />
             <h2>Let's stock your shelves.</h2>
             <p>Wholesale boys' and ladies' wear, made in our own unit in Tiruppur and sold by the dozen.</p>
           </div>
-          <Magnetic>
-            <a className="big-circle" href={waLink("Hello Sri Sastha Garments, please share your catalogue and wholesale rates.")} target="_blank" rel="noopener">
-              <MessageCircle size={30} strokeWidth={1.8} aria-hidden="true" />
-              <span>Chat on<br />WhatsApp</span>
+          
+            <a className="btn btn-wa foot-wa" href={waLink("Hello Sri Sastha Garments, please share your catalogue and wholesale rates.")} target="_blank" rel="noopener">
+              <MessageCircle size={20} aria-hidden="true" />Chat on WhatsApp
             </a>
-          </Magnetic>
+          
         </div>
         <div className="foot-grid">
           <div className="foot-card">
@@ -314,7 +189,7 @@ function Footer() {
           </div>
           <div className="foot-card">
             <h4><Store size={16} aria-hidden="true" />Explore</h4>
-            {[["#/shop/boys", "Boys"], ["#/shop/ladies", "Ladies"], ["#/brands", "Our brands"], ["#/wholesale", "Wholesale terms"]].map(([h, l]) => (
+            {[["#/shop/boys", "Boys"], ["#/shop/ladies", "Ladies"], ["#/about", "About us"], ["#/wholesale", "Wholesale terms"]].map(([h, l]) => (
               <a key={h} href={h} className="foot-link">{l}<ArrowUpRight size={14} aria-hidden="true" /></a>
             ))}
           </div>
@@ -324,226 +199,125 @@ function Footer() {
             <span>Manufacturer and wholesaler</span>
           </div>
         </div>
-        <div className="foot-mark" data-reveal aria-hidden="true">
-          {"SRI SASTHA".split("").map((ch, i) => <span key={i} style={{ transitionDelay: i * 0.04 + "s" }}>{ch === " " ? "\u00a0" : ch}</span>)}
-        </div>
+        <FitText text="Sri Sastha" className="foot-name" max={0.2} />
         <div className="foot-bottom">
           <span>© {new Date().getFullYear()} {CONFIG.name}</span>
           <span>Wholesale only · Retail orders not accepted</span>
+          <span>Model and product pictures are AI-made</span>
           <button className="to-top" onClick={() => scrollToTop(false)}>Back to top<ArrowUp size={16} aria-hidden="true" /></button>
         </div>
+        <p className="foot-by">Designed and maintained by <strong>Techno Vanam</strong></p>
       </div>
     </footer>
   );
 }
 
-function PageHero({ title, intro, crumb, children }) {
+function PageHero({ title, intro, crumb, children, worn, paper = PAPERS[0] }) {
+  const ref = useRef(null);
+  useScrub(ref, (_, r) => ref.current.style.setProperty("--gone", Math.min(1, Math.max(0, -r.top / r.height)).toFixed(3)));
   return (
-    <section className="page-hero">
-      <Weave className="ph-weave" />
+    <section ref={ref} className={"page-hero" + (worn ? " has-worn" : "")} style={{ "--paper": paper }}>
       <div className="wrap ph-inner">
         <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span>/</span><span>{crumb || title.replace("\n", " ")}</span></nav>
         <Lines text={title} className="ph-title play" />
         {intro && <p className="ph-intro rise-in">{intro}</p>}
         {children}
       </div>
+      {worn && <div className="ph-worn"><div data-depth="14"><Worn key={worn.join("-")} id={worn[0]} c={worn[1]} eager>{(worn[1] === 0 || worn[1] === "walk") && <Film id={worn[0]} />}</Worn></div></div>}
     </section>
   );
 }
 
-function ProductCard({ p, inList, onToggle, index }) {
-  const [c, setC] = useState(0);
+function ProductCard({ p, inList, onToggle }) {
+  const [c, setC] = useState(picked[p.id] || 0);
+  const pick = (i) => { picked[p.id] = i; setC(i); };
+  const [over, setOver] = useState(false), film = c === 0 && walkSrc(p.id);
   return (
-    <Tilt className="card">
-      <a className="card-img" href={"#/product/" + p.id} aria-label={p.name} style={{ "--tint": topColor(p.colors[c]) }}>
-        <span className="card-glow" />
-        <Garment type={p.type} color={p.colors[c]} />
-        <span className="stitch" />
-        {index !== undefined && <span className="card-num">{String(index + 1).padStart(2, "0")}</span>}
-        {p.group === "set" && <span className="badge">Set</span>}
+    <article className="card" data-spin onPointerEnter={(e) => { if (e.pointerType === "mouse") setOver(true); }} onPointerLeave={() => setOver(false)}>
+      <a className="card-img" data-tilt href={"#/product/" + p.id} aria-label={p.name} style={{ "--paper": paperOf(p) }}>
+        <span className="card-back" />
+        {wornSrc(p.id, c) ? <Worn id={p.id} c={c} className="card-worn" data-vt={p.id}>{film ? <Film id={p.id} on={over} /> : c === 0 && wornSrc(p.id, "walk") && <img className="card-walk" src={wornSrc(p.id, "walk")} alt="" loading="lazy" decoding="async" draggable="false" />}</Worn> : hangSrc(p.id, c) ? <span className="card-hang"><img key={c} src={hangSrc(p.id, c)} alt="" loading="lazy" decoding="async" draggable="false" /></span> : <Shot type={p.type} color={p.colors[c]} />}
       </a>
-      <button className={"quick" + (inList ? " is-on" : "")} onClick={() => onToggle(p.id)} aria-label={(inList ? "Remove " : "Add ") + p.name}>
-        {inList ? <><Check size={14} strokeWidth={3} aria-hidden="true" />Added</> : <><Plus size={14} strokeWidth={3} aria-hidden="true" />Enquire</>}
-      </button>
       <div className="card-info">
-        <div className="card-row"><h3><a href={"#/product/" + p.id}>{p.name}</a></h3><span className="card-cat">{catLabel(p.cat)}</span></div>
-        <p className="card-meta">Sizes {sizeRange(p)} · Min. {p.moq}</p>
-        <div className="swatches">
-          {p.colors.map((col, i) => <button key={col} className={"swatch" + (i === c ? " is-on" : "")} style={{ background: swatchBg(col) }} onClick={() => setC(i)} aria-label={"Colour " + (i + 1)} aria-pressed={i === c} />)}
+        <h3><a href={"#/product/" + p.id}>{p.name}</a></h3>
+        <p className="card-meta">{catLabel(p.cat)} · Sizes {sizeRange(p)} · Min. {p.moq}</p>
+        <div className="card-foot">
+          <div className="swatches">
+            {p.colors.map((col, i) => <button key={col} className={"swatch" + (i === c ? " is-on" : "")} style={{ background: swatchBg(col) }} onClick={() => pick(i)} aria-label={"Colour " + (i + 1)} aria-pressed={i === c} />)}
+          </div>
+          <button className={"quick" + (inList ? " is-on" : "")} onClick={() => onToggle(p.id)} aria-label={(inList ? "Remove " : "Add ") + p.name}>
+            {inList ? <><Check size={15} strokeWidth={2.6} aria-hidden="true" />Added</> : <><Plus size={15} strokeWidth={2.6} aria-hidden="true" />Enquire</>}
+          </button>
         </div>
       </div>
-    </Tilt>
+    </article>
   );
 }
 
 /* ---------------- Home ---------------- */
 
-function Home({ list, toggle }) {
-  const heroRef = useRef(null);
-  const onMove = (e) => {
-    if (reduceMotion()) return;
-    const r = heroRef.current.getBoundingClientRect();
-    heroRef.current.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-    heroRef.current.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-  };
-  const items = PRODUCTS.map((p) => p.name);
+const PROCESS = [
+  ["Fabric selection", "Rolls are checked for shade, weight and shrinkage before they're used."],
+  ["Cutting", "Patterns graded for every size, cut in layers so each piece in a dozen matches."],
+  ["Stitching", "Flatlock and overlock seams that are strong outside and soft against the skin."],
+  ["Quality check", "Every piece checked for threads, measurements, print and stitching."],
+  ["Ironing and packing", "Pressed, tagged, poly-bagged and bundled per dozen by style and size."],
+  ["Dispatch", "Sent through the transport or courier you choose, with a GST invoice."],
+];
+
+const STEP_PAPERS = [PAPERS[0], PAPERS[1], PAPERS[4], PAPERS[5], PAPERS[3], PAPERS[2]];
+
+/* Boys and Ladies: two full screens, the second slides over the first. */
+function Ranges() {
+  const ref = useRef(null);
+  useScrub(ref, (p) => ref.current.style.setProperty("--p", p.toFixed(3)));
   return (
-    <>
-      <section className="hero" ref={heroRef} onMouseMove={onMove}>
-        <Weave className="hero-weave" />
-        <div className="hero-glow" />
-        <div className="wrap hero-inner">
-          <div className="hero-copy">
-            <span className="chip rise-in"><span className="pulse" />All items available · GST billing</span>
-            <Lines text={"Woven in Tiruppur.\nWorn across India."} className="hero-title play" />
-            <p className="hero-lead rise-in" style={{ animationDelay: ".7s" }}>Manufacturer and wholesaler of boys' pant sets, 3/4 sets and bermudas, and ladies' pant sets, pants and tops. Made in our own unit. Sold by the dozen.</p>
-            <div className="hero-actions rise-in" style={{ animationDelay: ".85s" }}>
-              <Magnetic><Btn href="#/shop">Explore the collection <Arrow /></Btn></Magnetic>
-              <Btn variant="ghost" href={waLink("Hello Sri Sastha Garments, please share your catalogue and wholesale rates.")} external><MessageCircle size={18} aria-hidden="true" /> Get rates on WhatsApp</Btn>
+    <section className="ranges" ref={ref}>
+      {[
+        { k: "boys", t: "Boys", list: ["Pant sets", "3/4 sets", "Pants", "3/4", "Bermudas"], a: [2, 0], b: [1, 2], paper: PAPERS[1] },
+        { k: "ladies", t: "Ladies", list: ["Pant sets", "Pants", "Tops"], a: [6, 2], b: [8, 0], paper: PAPERS[4] },
+      ].map((r) => (
+        <a key={r.k} href={"#/shop/" + r.k} className={"range r-" + r.k} style={{ background: r.paper }}>
+          <div className="wrap range-in">
+            <h2><span className="sr">{r.t}</span><FitText text={r.t} max={0.92} /></h2>
+            <div className="range-people" data-depth="10"><Worn id={r.b[0]} c={r.b[1]} className="rp-back" /><Worn id={r.a[0]} c={r.a[1]} className="rp-front" /></div>
+            <div className="range-copy">
+              <ul>{r.list.map((l) => <li key={l}>{l}</li>)}</ul>
+              <span className="btn btn-ink">See {PRODUCTS.filter((p) => p.cat === r.k).length} styles <Arrow /></span>
             </div>
           </div>
-          <div className="hero-stage" aria-hidden="true">
-            <div className="stage-ring r1" /><div className="stage-ring r2" />
-            <div className="stage-disc" />
-            <div className="stage-item s-main"><Garment type="tshirt+trackpant" color="#7fb2e5|#1b2450" /></div>
-            <div className="stage-item s-2"><Garment type="ladiestop+ladiespant" color="#d23a4a|#1f2328" /></div>
-            <div className="stage-item s-3"><Garment type="bermuda" color="#8a7757" /></div>
-            <div className="stage-tag t1"><b>8</b> product lines</div>
-            <div className="stage-tag t2"><b>6</b> house brands</div>
-          </div>
-        </div>
-        <a href="#intro" className="scroll-cue" onClick={(e) => { e.preventDefault(); scrollToEl(document.getElementById("intro")); }}><span>Scroll</span><i /></a>
-      </section>
-
-      <section className="tickers" aria-hidden="true">
-        <div className="ticker t-gold"><div className="ticker-track">{[...items, ...items].map((m, i) => <span key={i}>{m}<em>✺</em></span>)}</div></div>
-        <div className="ticker t-outline"><div className="ticker-track rev">{[...BRANDS, ...BRANDS].map((b, i) => <span key={i}>{b.name}<em>·</em></span>)}</div></div>
-      </section>
-
-      <section className="statement wrap" id="intro">
-        <span className="eyebrow-thread" data-reveal>Who we are</span>
-        <ScrollWords text="We are a garment manufacturer in Tiruppur. We cut, stitch, check and pack every piece in our own unit, so the quality you see in the sample is exactly the quality that reaches your shop." />
-      </section>
-
-      <section className="split-cats wrap">
-        {[
-          { k: "boys", t: "Boys", list: ["Pant sets", "3/4 sets", "Pants", "3/4", "Bermudas"], g: "tshirt+threequarter", c: "#39a07a|#1f2328", tone: "c-boys" },
-          { k: "ladies", t: "Ladies", list: ["Pant sets", "Pants", "Tops"], g: "ladiestop+ladiespant", c: "#6a4bb0|#e8e3d9", tone: "c-ladies" },
-        ].map((cat) => (
-          <a key={cat.k} href={"#/shop/" + cat.k} className={"cat-panel " + cat.tone} data-reveal>
-            <div className="cat-top">
-              <span className="cat-count">{PRODUCTS.filter((p) => p.cat === cat.k).length} styles</span>
-              <span className="cat-go"><Arrow /></span>
-            </div>
-            <Garment type={cat.g} color={cat.c} className="cat-g" />
-            <div className="cat-bottom">
-              <h2>{cat.t}</h2>
-              <ul>{cat.list.map((l) => <li key={l}>{l}</li>)}</ul>
-            </div>
-          </a>
-        ))}
-      </section>
-
-      <section className="showcase">
-        <HScroll label="The collection">
-          <div className="hs-intro">
-            <span className="eyebrow-thread light">The collection</span>
-            <h2>Eight lines. Every size. Ready to ship.</h2>
-            <p>Scroll through the full range. Tap Enquire on anything you want rates for.</p>
-            <Btn href="#/shop" variant="ghost">View as grid <Arrow /></Btn>
-          </div>
-          {PRODUCTS.map((p, i) => (
-            <div className="hs-card" key={p.id}><ProductCard p={p} index={i} inList={list.includes(p.id)} onToggle={toggle} /></div>
-          ))}
-        </HScroll>
-      </section>
-
-      <section className="counters wrap">
-        {[[8, "", "Product lines"], [6, "", "House brands"], [2, "", "Ranges: boys and ladies"], [100, "%", "Made in our own unit"]].map(([n, s, l], i) => (
-          <div key={l} className="counter" data-reveal style={{ transitionDelay: i * 0.08 + "s" }}>
-            <strong><Counter to={n} suffix={s} /></strong><span>{l}</span>
-          </div>
-        ))}
-      </section>
-
-      <section className="process wrap">
-        <div className="process-head" data-reveal>
-          <span className="eyebrow-thread">From yarn to your shelf</span>
-          <h2>One roof. Six careful steps.</h2>
-        </div>
-        <div className="process-body">
-          <ThreadPath />
-          {[
-            ["Fabric selection", "Rolls are checked for shade, weight and shrinkage before they're used."],
-            ["Cutting", "Patterns graded for every size, cut in layers so each piece in a dozen matches."],
-            ["Stitching", "Flatlock and overlock seams that are strong outside and soft against the skin."],
-            ["Quality check", "Every piece checked for threads, measurements, print and stitching."],
-            ["Ironing and packing", "Pressed, tagged, poly-bagged and bundled per dozen by style and size."],
-            ["Dispatch", "Sent through the transport or courier you choose, with a GST invoice."],
-          ].map(([t, d], i) => (
-            <div key={t} className={"pstep " + (i % 2 ? "right" : "left")} data-reveal>
-              <span className="pstep-num">{String(i + 1).padStart(2, "0")}</span>
-              <h3>{t}</h3><p>{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="brands-sec">
-        <div className="wrap">
-          <div className="sec-head" data-reveal>
-            <div><span className="eyebrow-thread light">Our brands</span><h2>Six labels, one standard.</h2></div>
-            <a className="text-link light" href="#/brands">About our brands <Arrow /></a>
-          </div>
-          <BrandGrid />
-        </div>
-      </section>
-
-      <section className="fabrics-sec wrap">
-        <div className="sec-head" data-reveal>
-          <div><span className="eyebrow-thread">Fabric library</span><h2>Feel the difference.</h2></div>
-          <a className="text-link" href="#/fabrics">See all fabrics <Arrow /></a>
-        </div>
-        <div className="fabric-row">
-          {FABRICS.map((f, i) => (
-            <a key={f.key} href="#/fabrics" className="fab-item" data-reveal style={{ transitionDelay: i * 0.06 + "s" }}>
-              <Swatch weave={f.key} color={f.color} />
-              <span>{f.name}</span>
-            </a>
-          ))}
-        </div>
-      </section>
-    </>
-  );
-}
-
-/* ---------------- Brands ---------------- */
-
-function BrandGrid() {
-  return (
-    <div className="brand-grid">
-      {BRANDS.map((b, i) => (
-        <a key={b.name} href="#/shop" className="brand-tile" data-reveal style={{ "--bt": b.tone, "--bi": b.ink, transitionDelay: i * 0.06 + "s" }}>
-          <span className="bt-sub">Sri Sastha Garments</span>
-          <span className="bt-name">{b.name}</span>
-          <span className="bt-marquee" aria-hidden="true"><span>{(b.name + " · ").repeat(6)}</span></span>
-          <span className="bt-go"><Arrow /></span>
         </a>
       ))}
-    </div>
+    </section>
   );
 }
 
-function Brands() {
+function Home({ list, toggle }) {
   return (
     <>
-      <PageHero title={"Our\nbrands"} intro="Sri Sastha Garments makes and sells under six brands. Every brand is made in our own unit in Tiruppur, to the same fabric and stitching standard." />
-      <section className="section dark-band"><div className="wrap"><BrandGrid /></div></section>
-      <section className="section wrap note" data-reveal>
-        <h2>Looking for a particular brand?</h2>
-        <p>Tell us which brand and styles you need, and we'll share what's in stock with rates.</p>
-        <Btn href={waLink("Hello, I'd like to know which styles are available under your brands.")} external variant="indigo">Ask on WhatsApp <Arrow /></Btn>
+      <Ramp list={list} toggle={toggle}>
+        <h1 className="rise-in">Woven in Tiruppur. <br />Worn across India.</h1>
+        <p className="ramp-lead rise-in">Boys' and ladies' wear from our own unit, sold by the dozen with GST billing.</p>
+        <div className="ramp-actions rise-in">
+          <Btn href="#/shop" variant="ink">Explore the collection <Arrow /></Btn>
+          <Btn variant="line" href={waLink("Hello Sri Sastha Garments, please share your catalogue and wholesale rates.")} external><MessageCircle size={18} aria-hidden="true" /> Get rates on WhatsApp</Btn>
+        </div>
+      </Ramp>
+      {/* The order tells one story: who it is for, the styles, the colours, the cloth, how it is made, the label. */}
+      <Ranges />
+      <Rail list={list} toggle={toggle} />
+      <MixStory scrollTo={glideTo} />
+      <section className="fabrics-home">
+        <div className="wrap brands-head">
+          <h2>Feel the difference.</h2>
+          <a className="text-link" href="#/about">More about our fabrics <Arrow /></a>
+        </div>
+        <div className="fab-strips">
+          {FABRICS.map((f) => <a key={f.key} href="#/about" className="fab-strip"><Fabric k={f.key} /><span><strong>{f.name}</strong><small>{f.feel}</small></span></a>)}
+        </div>
       </section>
+      <MadeStory />
+      <BrandWall link={<a className="text-link" href="#/about">About us <Arrow /></a>} />
     </>
   );
 }
@@ -559,7 +333,7 @@ function Shop({ initialCat, list, toggle }) {
   const reset = () => { setCat("all"); setType("all"); setQ(""); };
   return (
     <>
-      <PageHero title={cat === "all" ? "The\ncollection" : catLabel(cat) + "\nrange"} crumb="Collection" intro="All items are available. Every style comes in assorted sizes per dozen. Tap Enquire on what you want, then send one list for rates." />
+      <PageHero title={cat === "all" ? "The\ncollection" : catLabel(cat) + "\nrange"} crumb="Collection" paper={cat === "ladies" ? PAPERS[4] : cat === "boys" ? PAPERS[1] : PAPERS[0]} worn={cat === "ladies" ? [6, 2] : cat === "boys" ? [2, 0] : [6, 0]} intro="All items are available. Every style comes in assorted sizes per dozen. Tap Enquire on what you want, then send one list for rates." />
       <section className="shop wrap">
         <div className="shop-bar">
           <div className="seg">
@@ -576,7 +350,7 @@ function Shop({ initialCat, list, toggle }) {
             {shown.map((p, i) => <div key={p.id} className="grid-item" style={{ animationDelay: i * 0.05 + "s" }}><ProductCard p={p} inList={list.includes(p.id)} onToggle={toggle} /></div>)}
           </div>
         ) : (
-          <div className="empty"><p>No styles match these filters. We make more than what's listed, so ask us on WhatsApp.</p><Btn onClick={reset} variant="indigo">Clear filters</Btn></div>
+          <div className="empty"><p>No styles match these filters. We make more than what's listed, so ask us on WhatsApp.</p><Btn onClick={reset} variant="ink">Clear filters</Btn></div>
         )}
       </section>
     </>
@@ -587,35 +361,46 @@ function Shop({ initialCat, list, toggle }) {
 
 function Product({ id, list, toggle, qty, setQty }) {
   const p = PRODUCTS.find((x) => String(x.id) === id);
-  const [c, setC] = useState(0);
+  const [c, setC] = useState(picked[id] || 0);
   const [tab, setTab] = useState("details");
-  useEffect(() => { setC(0); setTab("details"); }, [id]);
+  const [hint, setHint] = useState(true);
+  const view = useRef(null);
+  const [still, setStill] = useState(p && (wornSrc(p.id, c) ? "model" : hangSrc(p.id, c) ? "hang" : null)); // "model", "hang", "photo", or null for the 3D view
+  const paint = (i) => { picked[p.id] = i; setC(i); setStill(!still ? null : still !== "hang" && wornSrc(p.id, i) ? "model" : hangSrc(p.id, i) ? "hang" : null); view.current?.color(p.colors[i]); };
   if (!p) return <PageHero title={"Style not\nfound"} intro="This style may have been removed."><div className="ph-actions"><Btn href="#/shop">Go to the collection</Btn></div></PageHero>;
-  const f = FABRICS.find((x) => x.key === WEAVE[p.id]);
   const related = PRODUCTS.filter((x) => x.cat === p.cat && x.id !== p.id);
   const inList = list.includes(p.id);
+  const worn = still === "model" && wornSrc(p.id, c), photo = still === "photo" && p.photo, hang = still === "hang" && hangSrc(p.id, c);
   const n = qty[p.id] || parseInt(p.moq);
   return (
     <>
-      <section className="pdp" style={{ "--tint": topColor(p.colors[c]) }}>
-        <Weave className="pdp-weave" rows={10} cols={26} />
+      <section className="pdp" style={{ "--paper": paperOf(p) }}>
+        <FitText text={p.name} className="pdp-ghost" max={0.5} />
         <div className="wrap pdp-grid">
           <div className="pdp-stage">
             <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span>/</span><a href={"#/shop/" + p.cat}>{catLabel(p.cat)}</a><span>/</span><span>{p.name}</span></nav>
             <div className="pdp-visual">
-              <div className="pdp-disc" />
-              <Garment type={p.type} color={p.colors[c]} className="pdp-g" key={c} />
+              <Scene key={p.id} name="viewer" apiRef={view} options={{ type: p.type, color: p.colors[c], onInteract: () => setHint(false) }} label={p.name + " in 3D. Drag to turn it."} fallback={<Garment type={p.type} color={p.colors[c]} className="pdp-g" />} />
+              {worn && <div className="pdp-photo"><Worn id={p.id} c={c} eager data-vt={p.id} alt={p.name + " worn by a model"} /></div>}
+              {hang && <img key={c} className="pdp-photo pdp-hang" src={hang} alt={p.name + " on a hanger"} />}
+              {photo && <img className="pdp-photo" src={p.photo} alt={p.name + ", product photo"} />}
+              <span className={"drag-hint" + (hint && !photo && !worn && !hang ? "" : " is-off")}><Rotate3d size={18} aria-hidden="true" />Drag to turn</span>
+              <div className="view-bar">
+                <div className="seg">{wornSrc(p.id, c) && <button className={worn ? "is-on" : ""} aria-pressed={!!worn} onClick={() => setStill("model")}>On model</button>}{hangSrc(p.id, c) && <button className={hang ? "is-on" : ""} aria-pressed={!!hang} onClick={() => setStill("hang")}>Hanger</button>}{[["front", "Front"], ["side", "Side"], ["back", "Back"], ["fabric", "Fabric"]].map(([k, l]) => <button key={k} onClick={() => { setStill(null); view.current?.view(k); }}>{l}</button>)}{p.photo && <button className={photo ? "is-on" : ""} aria-pressed={!!photo} onClick={() => setStill("photo")}>Photo</button>}</div>
+                {!worn && !photo && !hang && <div className="seg"><button onClick={() => view.current?.zoom(1 / 1.35)} aria-label="Zoom out"><Minus size={17} /></button><button onClick={() => view.current?.zoom(1.35)} aria-label="Zoom in"><Plus size={17} /></button></div>}
+              </div>
             </div>
-            <div className="pdp-swatch"><Swatch weave={f.key} color={topColor(p.colors[c])} /><span>{f.name} · close-up</span></div>
+            <p className="viewer-note">{worn ? "AI-made model picture. The actual piece may differ slightly." : hang ? "AI-made product picture. The actual piece may differ slightly." : photo ? "Product photo." : "3D illustration."} Ask us on WhatsApp for photos of the actual stock.</p>
           </div>
           <div className="pdp-panel">
-            <span className="chip dark"><span className="pulse" />In stock</span>
+            <span className="stock"><i />In stock</span>
             <Lines text={p.name} as="h1" className="pdp-title play" />
             <p className="pdp-desc">{p.desc}</p>
             <div className="pdp-meta"><span>{catLabel(p.cat)}</span><span>Sizes {sizeRange(p)}</span><span>Min. {p.moq}</span></div>
+            <div className="pdp-pair">
             <div className="pdp-block">
               <h4>Colour</h4>
-              <div className="swatches lg">{p.colors.map((col, i) => <button key={col} className={"swatch" + (i === c ? " is-on" : "")} style={{ background: swatchBg(col) }} onClick={() => setC(i)} aria-label={"Colour " + (i + 1)} aria-pressed={i === c} />)}</div>
+              <div className="swatches lg">{p.colors.map((col, i) => <button key={col} className={"swatch" + (i === c ? " is-on" : "")} style={{ background: swatchBg(col) }} onClick={() => paint(i)} aria-label={"Colour " + (i + 1)} aria-pressed={i === c} />)}</div>
             </div>
             <div className="pdp-block">
               <h4>Quantity in dozens</h4>
@@ -625,8 +410,9 @@ function Product({ id, list, toggle, qty, setQty }) {
                 <button onClick={() => setQty(p.id, n + 1)} aria-label="More"><Plus size={16} strokeWidth={2.5} /></button>
               </div>
             </div>
+            </div>
             <div className="pdp-actions">
-              <Btn onClick={() => toggle(p.id)} block variant={inList ? "ghost" : "gold"}>{inList ? <><Check size={18} strokeWidth={2.6} aria-hidden="true" /> In your enquiry list</> : <><Plus size={18} strokeWidth={2.6} aria-hidden="true" /> Add to enquiry list</>}</Btn>
+              <Btn onClick={() => toggle(p.id)} block variant={inList ? "line" : "red"}>{inList ? <><Check size={18} strokeWidth={2.6} aria-hidden="true" /> In your enquiry list</> : <><Plus size={18} strokeWidth={2.6} aria-hidden="true" /> Add to enquiry list</>}</Btn>
               <Btn href={waLink("Hello, I'd like the wholesale rate for " + p.name + " (" + catLabel(p.cat) + "), " + n + " dozen.")} external block variant="wa"><MessageCircle size={18} aria-hidden="true" /> Ask the rate on WhatsApp</Btn>
             </div>
             <div className="tabs" role="tablist">
@@ -661,101 +447,45 @@ function Product({ id, list, toggle, qty, setQty }) {
         </div>
       </section>
       {related.length > 0 && (
-        <section className="section wrap">
-          <div className="sec-head" data-reveal><div><span className="eyebrow-thread">More in {catLabel(p.cat)}</span><h2>You may also stock</h2></div><a className="text-link" href={"#/shop/" + p.cat}>View all <Arrow /></a></div>
+        <Panel className="related">
+          <div className="sec-head" data-reveal><div><h2>You may also stock</h2></div><a className="text-link" href={"#/shop/" + p.cat}>View all <Arrow /></a></div>
           <div className="grid">{related.map((r) => <ProductCard key={r.id} p={r} inList={list.includes(r.id)} onToggle={toggle} />)}</div>
-        </section>
+        </Panel>
       )}
     </>
   );
 }
 
-/* ---------------- Fabrics ---------------- */
+/* ---------------- About us: story, factory, fabrics, values ---------------- */
 
-function Fabrics() {
+function About() {
   return (
     <>
-      <PageHero title={"Fabric\nlibrary"} intro="The fabrics behind our collection, sourced in and around Tiruppur. Chosen for comfort first, and strong enough for daily washing." />
-      <section className="section wrap fabric-grid">
-        {FABRICS.map((f, i) => (
-          <article key={f.key} className="fabric-card" data-reveal style={{ transitionDelay: (i % 2) * 0.08 + "s" }}>
-            <Swatch weave={f.key} color={f.color} className="fabric-lg" />
-            <div className="fabric-info">
-              <span className="fi-num">{String(i + 1).padStart(2, "0")}</span>
-              <h3>{f.name}</h3>
-              <p>{f.feel}</p>
-              <span className="fi-use">Used for: {f.use}</span>
-            </div>
+      <PageHero title={"Our\nstory"} crumb="About us" paper={PAPERS[2]} worn={[7, 0]} intro="A family-run garment business in Tiruppur, making good everyday clothing at a fair price." />
+      <Panel paper={PAPERS[3]} className="story-panel"><div className="story">
+        <StitchLogo alt={CONFIG.name + " logo"} />
+        <div className="story-copy" data-story>
+          <Words className="story-lead" text="Sri Sastha Garments is a manufacturer and wholesaler in Tiruppur. We make boys' pant sets, 3/4 sets and bermudas, and ladies' pant sets, pants and tops." />
+          <p>We sell under our own brands:</p>
+          <ul className="story-labels">{BRANDS.map((b, i) => <li key={b.name} style={{ "--i": i }}>{b.name}</li>)}</ul>
+          <p>Every piece is made in our own unit, we know our retailers by name, and we keep our rates close to the cost of making the garment.</p>
+          {/* Replace this text with your own story: when you started, who founded the business, and what makes your work different. */}
+        </div>
+      </div></Panel>
+      <Factory steps={PROCESS} papers={STEP_PAPERS} onJump={glideTo} />
+      <section className="fabric-wall">
+        {FABRICS.map((f) => (
+          <article key={f.key} className="fabric-tile">
+            <Fabric k={f.key} />
+            <div className="fabric-info"><h3>{f.name}</h3><p>{f.feel}</p><span className="fi-use">Used for: {f.use}</span></div>
           </article>
         ))}
       </section>
-      <section className="section wrap note" data-reveal>
-        <h2>Need a different fabric or colour?</h2>
-        <p>For larger orders we can make any of our styles in a fabric or colour of your choice. Share a sample or photo and we'll quote.</p>
-        <Btn href={waLink("Hello, I'd like a quote for a custom fabric or colour.")} external variant="indigo">Ask for a custom quote <Arrow /></Btn>
-      </section>
-    </>
-  );
-}
-
-/* ---------------- Manufacturing ---------------- */
-
-function Manufacturing() {
-  const steps = [
-    ["Fabric selection", "We buy fabric in bulk from trusted mills and check every roll for shade, weight and shrinkage before it's used.", "jersey", "#e9e4da"],
-    ["Cutting", "Patterns are graded for every size in the range. Fabric is layered and cut so each piece in a dozen matches.", "twill", "#8a7757"],
-    ["Stitching", "Our tailors use flatlock and overlock machines for strong seams that stay soft against the skin.", "check", "#2f5d8a"],
-    ["Quality check", "Every piece is checked for loose threads, measurement, print and stitching before it moves on.", "cambric", "#e0667f"],
-    ["Ironing and packing", "Pieces are pressed, tagged, poly-bagged and bundled per dozen by style, size and colour.", "fleece", "#3a3f4a"],
-    ["Dispatch", "We send orders through the transport or courier you choose, with the GST invoice and packing list inside.", "stretch", "#6a4bb0"],
-  ];
-  return (
-    <>
-      <PageHero title={"How we\nmake it"} crumb="Manufacturing" intro="A manufacturing unit in Tiruppur, India's knitwear capital. From the first cut to the final bundle, every step happens under one roof." />
-      <section className="section wrap mfg">
-        {steps.map(([t, d, w, col], i) => (
-          <article key={t} className={"mfg-row" + (i % 2 ? " flip" : "")} data-reveal>
-            <div className="mfg-visual"><Swatch weave={w} color={col} /><span className="mfg-big">{String(i + 1).padStart(2, "0")}</span></div>
-            <div className="mfg-copy"><span className="eyebrow-thread">Step {i + 1}</span><h3>{t}</h3><p>{d}</p></div>
-          </article>
-        ))}
-      </section>
-      <section className="section dark-band">
-        <div className="wrap">
-          <div className="sec-head" data-reveal><div><span className="eyebrow-thread light">Capabilities</span><h2>What we can make for you</h2></div></div>
-          <div className="cap-grid">
-            {[["Ready stock", "Our regular styles in assorted sizes, ready for quick dispatch."], ["Made to order", "Choose a style, fabric and colour mix, made for your order."], ["Your own label", "For bulk orders we stitch your shop's label and tags, or supply under our brands."], ["Repeat supply", "Steady supply for shops that reorder every season."]].map(([t, d], i) => (
-              <div key={t} className="cap" data-reveal style={{ transitionDelay: i * 0.08 + "s" }}><span className="cap-dot" style={{ background: THREADS[i] }} /><h3>{t}</h3><p>{d}</p></div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-/* ---------------- Story ---------------- */
-
-function Story() {
-  return (
-    <>
-      <PageHero title={"Our\nstory"} intro="A family-run garment business in Tiruppur, making good everyday clothing at a fair price." />
-      <section className="section wrap story">
-        <div className="story-visual" data-reveal>
-          <Weave className="sv-weave" rows={10} cols={12} />
-          <img className="sv-logo" src={logo} alt={CONFIG.name + " logo"} />
-        </div>
-        <div className="story-copy" data-reveal>
-          <p className="story-lead">Sri Sastha Garments is a manufacturer and wholesaler in Tiruppur. We make boys' pant sets, 3/4 sets and bermudas, and ladies' pant sets, pants and tops.</p>
-          <p>We sell under our own brands: SSG, Ragendra Garments, Vanitha, Rohith, Ragendra and Kanishka. Every piece is made in our own unit, we know our retailers by name, and we keep our rates close to the cost of making the garment.</p>
-          <p>Replace this paragraph with your own story: when you started, who founded the business, and what makes your work different.</p>
-        </div>
-      </section>
-      <section className="section wrap values">
+      <Panel paper={PAPERS[2]}><div className="values">
         {[["Comfort first", "Clothes people can work, play and rest in. We pick fabrics that feel soft and breathe."], ["Honest pricing", "Fair rates, clear terms and GST billing on every order."], ["Consistency", "The hundredth dozen should match the first: same patterns, shades and sizes."], ["Long relationships", "Most of our buyers reorder every season. We'd like you to be one of them."]].map(([t, d], i) => (
-          <div key={t} className="value" data-reveal style={{ transitionDelay: i * 0.08 + "s", "--vc": THREADS[i] }}><span>{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{d}</p></div>
+          <div key={t} className="value" data-reveal style={{ transitionDelay: i * 0.08 + "s" }}><Pic k={["soft", "price", "same", "bond"][i]} /><div><h3>{t}</h3><p>{d}</p></div></div>
         ))}
-      </section>
+      </div></Panel>
     </>
   );
 }
@@ -784,24 +514,32 @@ function Wholesale() {
   ];
   return (
     <>
-      <PageHero title={"Buying\nwholesale"} crumb="Wholesale" intro="Everything you need to know about buying direct from the manufacturer." />
-      <section className="section wrap terms">
+      <PageHero title={"Buying\nwholesale"} paper={PAPERS[0]} worn={[5, "walk"]} crumb="Wholesale" intro="Everything you need to know about buying direct from the manufacturer." />
+      <Panel paper={"#fff"}><div className="terms">
         {[["Minimum order", "From 1 dozen per style"], ["Size mix", "Assorted within each dozen"], ["Billing", "GST invoice on every order"], ["Dispatch", "Transport or courier, all India"]].map(([t, d], i) => (
-          <div key={t} className="term" data-reveal style={{ transitionDelay: i * 0.08 + "s", "--tc": THREADS[i] }}><span>{t}</span><strong>{d}</strong></div>
+          <div key={t} className="term" data-reveal style={{ transitionDelay: i * 0.08 + "s" }}><span>{t}</span><Pic k={["dozen", "sizes", "bill", "truck"][i]} /><strong>{d}</strong></div>
         ))}
-      </section>
-      <section className="section wrap">
-        <div className="sec-head" data-reveal><div><span className="eyebrow-thread">Ordering</span><h2>Four steps to your shelf</h2></div></div>
+      </div></Panel>
+      <Panel paper={PAPERS[2]}>
+          <div className="sec-head" data-reveal><div><h2>What we can make for you</h2></div></div>
+          <div className="cap-grid">
+            {[["Ready stock", "Our regular styles in assorted sizes, ready for quick dispatch."], ["Made to order", "Choose a style, fabric and colour mix, made for your order."], ["Your own label", "For bulk orders we stitch your shop's label and tags, or supply under our brands."], ["Repeat supply", "Steady supply for shops that reorder every season."]].map(([t, d], i) => (
+              <div key={t} className="cap" data-reveal style={{ transitionDelay: i * 0.08 + "s" }}><div className="cap-pic"><Pic k={["stock", "custom", "label", "repeat"][i]} /></div><h3>{t}</h3><p>{d}</p></div>
+            ))}
+          </div>
+      </Panel>
+      <Panel paper={PAPERS[4]}>
+        <div className="sec-head" data-reveal><div><h2>Four steps to your shelf</h2></div></div>
         <ol className="steps">
           {[["Choose styles", "Browse the collection and tap Enquire on the styles you want."], ["Get rates", "Send your list on WhatsApp. We reply with rates, sizes and colours."], ["Confirm and pay", "Confirm quantities and we send the GST invoice."], ["Receive your goods", "Packed per dozen by style and size, sent the way you choose."]].map(([t, d], i) => (
-            <li key={t} data-reveal style={{ transitionDelay: i * 0.1 + "s" }}><span className="step-num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>
+            <li key={t} data-reveal style={{ transitionDelay: i * 0.1 + "s" }}><div className="step-pic"><Pic k={["choose", "rates", "pay", "receive"][i]} /><span className="step-num">{i + 1}</span></div><h3>{t}</h3><p>{d}</p></li>
           ))}
         </ol>
-      </section>
-      <section className="section wrap faq-wrap">
-        <div data-reveal><span className="eyebrow-thread">Questions</span><h2>Asked by our buyers</h2></div>
+      </Panel>
+      <Panel paper={"#fff"}><div className="faq-wrap">
+        <div data-reveal><h2>Asked by our buyers</h2></div>
         <div className="faqs">{faqs.map(([q, a]) => <Faq key={q} q={q} a={a} />)}</div>
-      </section>
+      </div></Panel>
     </>
   );
 }
@@ -818,8 +556,8 @@ function Contact() {
   };
   return (
     <>
-      <PageHero title={"Let's\ntalk"} crumb="Contact" intro="Call, message or visit our unit in Tiruppur." />
-      <section className="section wrap contact">
+      <PageHero title={"Let's\ntalk"} paper={PAPERS[4]} worn={[8, "walk"]} crumb="Contact" intro="Call, message or visit our unit in Tiruppur." />
+      <Panel paper={"#fff"}><div className="contact">
         <div className="contact-info" data-reveal>
           {[
             [<><MessageCircle size={16} />WhatsApp</>, <a href={waLink("Hello Sri Sastha Garments")} target="_blank" rel="noopener">{CONFIG.phones[0]}</a>],
@@ -835,12 +573,12 @@ function Contact() {
             <label><span>Your name</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
             <label><span>Shop name</span><input value={f.shop} onChange={(e) => setF({ ...f, shop: e.target.value })} /></label>
             <label className="full"><span>City</span><input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
-            <label className="full"><span>Message</span><textarea rows="5" value={f.msg} onChange={(e) => setF({ ...f, msg: e.target.value })} placeholder="Styles, quantities, sizes you need" /></label>
+            <label className="full"><span>Message</span><textarea rows="4" value={f.msg} onChange={(e) => setF({ ...f, msg: e.target.value })} placeholder="Styles, quantities, sizes you need" /></label>
           </div>
           {err && <p className="err" role="alert">{err}</p>}
-          <Btn onClick={send} variant="indigo"><MessageCircle size={18} aria-hidden="true" /> Send on WhatsApp</Btn>
+          <Btn onClick={send} variant="ink"><MessageCircle size={18} aria-hidden="true" /> Send on WhatsApp</Btn>
         </div>
-      </section>
+      </div></Panel>
     </>
   );
 }
@@ -869,14 +607,14 @@ function EnquiryDrawer({ open, onClose, list, qty, setQty, remove }) {
       <aside className="drawer" role="dialog" aria-label="Enquiry list" data-lenis-prevent>
         <div className="drawer-head"><h2>Your enquiry<em>{items.length}</em></h2><button className="close" onClick={onClose} aria-label="Close"><X size={20} strokeWidth={2.4} /></button></div>
         {items.length === 0 ? (
-          <div className="drawer-empty"><p>Your list is empty. Tap Enquire on any style to add it.</p><Btn variant="indigo" onClick={() => { onClose(); window.location.hash = "/shop"; }}>Browse the collection</Btn></div>
+          <div className="drawer-empty"><p>Your list is empty. Tap Enquire on any style to add it.</p><Btn variant="ink" onClick={() => { onClose(); window.location.hash = "/shop"; }}>Browse the collection</Btn></div>
         ) : (
           <ul className="enq-items">
             {items.map((p) => {
               const n = qty[p.id] || parseInt(p.moq);
               return (
                 <li key={p.id}>
-                  <div className="enq-thumb" style={{ "--tint": topColor(p.colors[0]) }}><Garment type={p.type} color={p.colors[0]} /></div>
+                  <div className="enq-thumb" style={{ "--tint": topColor(p.colors[0]) }}><Shot type={p.type} color={p.colors[0]} /></div>
                   <div className="enq-info">
                     <strong>{p.name}</strong><span>{catLabel(p.cat)} · Min. {p.moq}</span>
                     <div className="enq-row">
@@ -902,26 +640,34 @@ function EnquiryDrawer({ open, onClose, list, qty, setQty, remove }) {
 
 /* ---------------- App ---------------- */
 
-const readRoute = () => (window.location.hash.replace(/^#\/?/, "") || "").split("/");
+if (wantsIntro) document.documentElement.classList.add("has-intro");
+// Links to pages that were merged still open the right place.
+const MOVED = { brands: "", fabrics: "about", manufacturing: "about", story: "about" };
+const readRoute = () => { const r = window.location.hash.replace(/^#\/?/, "").split("/"); return r[0] in MOVED ? [MOVED[r[0]]] : r; };
 
 function App() {
   const [route, setRoute] = useState(readRoute);
-  const [curtain, setCurtain] = useState("idle");
   const [list, setList] = useState([]);
   const [qty, setQtyState] = useState({});
   const [drawer, setDrawer] = useState(false);
   const [page, param] = route;
 
+  // Page changes. Links open the new page at the top; Back returns to where the visitor was.
   useEffect(() => {
+    let now = readRoute(), linked = false, tap = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, y = 0;
+    const spots = {};
+    const press = (e) => { if (e.clientX || e.clientY) tap = { x: e.clientX, y: e.clientY }; if (e.target.closest?.('a[href^="#/"]')) linked = true; };
+    const mark = () => { y = window.scrollY; };
     const on = () => {
-      if (reduceMotion()) { setRoute(readRoute()); scrollToTop(); return; }
-      setCurtain("in");
-      setTimeout(() => { setRoute(readRoute()); scrollToTop(); setCurtain("out"); }, 520);
-      setTimeout(() => setCurtain("idle"), 1250);
+      const next = readRoute(), key = next.join("/"), back = !linked; spots[now.join("/")] = y; linked = false;
+      changePage({ from: now, to: next, tap, apply: () => { setRoute(next); const to = back ? spots[key] || 0 : 0; lenis ? (lenis.resize(), lenis.scrollTo(to, { immediate: true, force: true })) : window.scrollTo(0, to); } });
+      now = next;
     };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    document.addEventListener("click", press, true); window.addEventListener("scroll", mark, { passive: true }); window.addEventListener("hashchange", on);
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    return () => { document.removeEventListener("click", press, true); window.removeEventListener("scroll", mark); window.removeEventListener("hashchange", on); };
   }, []);
+  useEffect(() => startPointerFx(), []);
 
   // Lenis smooth scrolling for the whole site (skipped for reduced motion).
   useEffect(() => {
@@ -957,10 +703,7 @@ function App() {
   switch (page) {
     case "shop": view = <Shop initialCat={param} {...shared} />; break;
     case "product": view = <Product id={param} qty={qty} setQty={setQty} {...shared} />; break;
-    case "brands": view = <Brands />; break;
-    case "fabrics": view = <Fabrics />; break;
-    case "manufacturing": view = <Manufacturing />; break;
-    case "story": view = <Story />; break;
+    case "about": view = <About />; break;
     case "wholesale": view = <Wholesale />; break;
     case "contact": view = <Contact />; break;
     default: view = <Home {...shared} />;
@@ -968,10 +711,9 @@ function App() {
 
   return (
     <>
-      <Preloader />
-      <div className={"curtain c-" + curtain} aria-hidden="true">{THREADS.slice(0, 5).map((c, i) => <i key={c} style={{ background: c, transitionDelay: i * 0.05 + "s" }} />)}</div>
+      <Intro logo={logo} />
       <Header route={page} count={list.length} onOpen={() => setDrawer(true)} />
-      <main key={page + (param || "")}>{view}</main>
+      <main key={page + (param || "")} className="page">{view}</main>
       <Footer />
       <button className={"fab" + (list.length > 0 && !drawer ? " show" : "")} onClick={() => setDrawer(true)}>View enquiry<span>{list.length}</span></button>
       <EnquiryDrawer open={drawer} onClose={() => setDrawer(false)} list={list} qty={qty} setQty={setQty} remove={toggle} />
